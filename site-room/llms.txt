@@ -1,0 +1,33 @@
+# Rodrigo Romero
+
+> Rodrigo Romero: strategy and operations at HTG, co-founder of Boom Tickets.
+
+This site is a 3D room where every object opens something. The same content is here as plain markdown, one file per object.
+
+## Everything in one file
+
+- [rodrigo.md](https://rodrigoromeroz.com/rodrigo.md): All the files below, together.
+
+## Files
+
+- [about.md](https://rodrigoromeroz.com/about.md): Who I am, year by year since 17.
+- [experience.md](https://rodrigoromeroz.com/experience.md): Roles, results and education.
+- [projects.md](https://rodrigoromeroz.com/projects.md): Things I build in my own time, with links to the code.
+- [bridges.md](https://rodrigoromeroz.com/bridges.md): My story as seven bridges, from 15 to today.
+- [talks.md](https://rodrigoromeroz.com/talks.md): Talks, pitches and interviews.
+- [awards.md](https://rodrigoromeroz.com/awards.md): Awards and competitions.
+- [programs.md](https://rodrigoromeroz.com/programs.md): Programs, fellowships and communities.
+- [press.md](https://rodrigoromeroz.com/press.md): Interviews, podcasts and articles.
+- [lessons.md](https://rodrigoromeroz.com/lessons.md): What I've learned so far.
+- [people.md](https://rodrigoromeroz.com/people.md): People who had a huge impact in my life.
+- [writing.md](https://rodrigoromeroz.com/writing.md): What I write.
+- [random-stuff.md](https://rodrigoromeroz.com/random-stuff.md): Soccer, skiing, yearly topics and no coffee.
+- [only-me.md](https://rodrigoromeroz.com/only-me.md): Things I think only happen to me.
+- [sevilla.md](https://rodrigoromeroz.com/sevilla.md): Where I'm from.
+- [contact.md](https://rodrigoromeroz.com/contact.md): Email, LinkedIn, X and GitHub.
+
+## For humans
+
+- [The room](https://rodrigoromeroz.com/)
+- [Plain version](https://rodrigoromeroz.com/lofi/)
+- [Walk my story](https://rodrigoromeroz.com/story/): The same story as a small 3D game.

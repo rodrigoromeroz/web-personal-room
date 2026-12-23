@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rodrigo Romero - My room</title>
+<meta name="description" content="Rodrigo Romero: strategy and operations at HTG, co-founder of Boom Tickets.">
+<link rel="canonical" href="https://rodrigoromeroz.com/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://rodrigoromeroz.com/">
+<meta property="og:title" content="Rodrigo Romero - My room"><meta property="og:description" content="Rodrigo Romero: strategy and operations at HTG, co-founder of Boom Tickets.">
+<meta property="og:image" content="https://rodrigoromeroz.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1a0e09">
+<link rel="alternate" type="text/markdown" href="https://rodrigoromeroz.com/rodrigo.md" title="Everything in one file, for AI agents">
+<link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body class="loading" data-view="room">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="shade" aria-hidden="true"></div>
+
+<header class="top">
+  <button class="file" id="agent" title="The same room, for AI agents"><i>&gt;</i>agent</button>
+  <button class="name" data-go="room">Rodrigo Romero</button>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div id="all"></div>
+  <a class="lofi" href="https://rodrigoromeroz.com/lofi/" title="Plain version: just the text">Low-fi</a>
+</header>
+
+<section id="term" aria-label="Files for AI agents" inert>
+  <button class="file" id="human"><i>&gt;</i>human</button>
+  <h2 class="file">RODRIGO ROMERO / AGENT</h2>
+  <div id="files"></div>
+  <p class="all"><a class="file" href="rodrigo.md" target="_blank"><i>&gt;</i>rodrigo.md</a><button class="file" id="copy" aria-live="polite">copy it all for your AI</button><a class="file" href="llms.txt" target="_blank"><i>&gt;</i>llms.txt</a></p>
+</section>
+
+<div id="spots">
+</div>
+
+<section id="os" aria-label="Things I build" inert></section>
+
+<div id="snaps" role="group" aria-label="Photos" inert></div>
+<dialog id="frame" aria-label="Photo"><button class="x" aria-label="Close">×</button><button class="prev" aria-label="Previous photo">←</button><figure><img alt=""></figure><button class="next" aria-label="Next photo">→</button><small></small></dialog>
+<section id="atlas" aria-label="I find bridges" inert>
+  <div id="pins"></div>
+  <aside class="paper"><h2>I find bridges</h2><p class="say">Throughout my life, I look for bridges that take me from point A to point B faster.</p><p class="say">The interest compounds.</p><ol id="list"></ol></aside>
+</section>
+
+<aside id="sheet" class="paper" tabindex="-1" inert></aside>
+
+<div id="hint" aria-hidden="true"><button tabindex="-1">Scroll<i>↓</i></button></div>
+
+<button class="back" data-go="room">← Back to the room</button>
+<p class="credit">View: <a href="https://commons.wikimedia.org/wiki/File:Sevilla_-_Guadalquivir_at_dusk.jpg" target="_blank" rel="noopener">Benjamin Smith</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a>, adapted</p>
+
+<div id="loader" role="status" aria-label="Welcome to my room"><p id="hi" class="wait" aria-hidden="true"><i></i><span>Hello</span></p><u><i id="bar"></i></u></div>
+<script>
+// Greetings, once per visit; a click or a key skips them. They are here, not in main.js, so they all last the same even if the 3D is slow to download
+var greetedNow; window.greeted = new Promise(function (r) { greetedNow = r; });      // it already says "Welcome to my room"
+window.greeting = new Promise(function (done) {
+  var box = document.getElementById("hi"), word = box.querySelector("span"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, hash = location.hash, seen = null, timer, i = 0, on = false;
+  try { seen = sessionStorage.getItem("room-hello"); sessionStorage.setItem("room-hello", "1"); } catch (e) {}
+  function end(hold) { on = true; box.classList.remove("wait"); word.textContent = "Welcome to my room"; box.classList.add("last"); clearTimeout(timer); timer = setTimeout(done, hold); greetedNow(); }
+  if (location.search === "?still") { greetedNow(); return done(); } if (calm || seen || hash) return end(seen || hash ? 350 : 900);
+  var words = ["Hello", "Bonjour", "Ciao", "Olá", "Hallo", "こんにちは", "안녕하세요", "Hola"];
+  function next() { if (i === words.length) return end(1500); word.textContent = words[i++]; timer = setTimeout(next, i === words.length ? 480 : 230); }
+  function begin() { if (on) return; on = true; box.classList.remove("wait"); next(); }
+  if (document.fonts && document.fonts.load) document.fonts.load('400 90px "Instrument Serif"').then(begin, begin); setTimeout(begin, 700);      // starts once its font has loaded
+  function skip() { if (!box.classList.contains("last")) end(500); }
+  addEventListener("pointerdown", skip, { once: true }); addEventListener("keydown", skip, { once: true });
+});
+</script>
+<script type="module" src="main.js"></script>
+<noscript><style>#loader{display:none}body{background:#1a0e09 url(assets/still.jpg) center/cover}</style><p style="position:fixed;left:30px;bottom:20px;font-size:18px"><a href="https://rodrigoromeroz.com/lofi/">Read the plain version</a> · <a href="rodrigo.md">rodrigo.md</a></p></noscript>
+</body>
+</html>

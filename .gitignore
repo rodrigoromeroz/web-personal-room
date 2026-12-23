@@ -1,0 +1,8 @@
+.DS_Store
+# Blender: big files, all of them can be made again with the scripts
+/room/assets/*/
+!/room/assets/photo/
+/room/bake/
+/room/renders/
+*.blend
+*.blend1
