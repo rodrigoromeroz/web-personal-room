@@ -19,6 +19,70 @@
 </head>
 <body class="loading" data-view="room">
 <canvas id="scene" aria-hidden="true"></canvas>
+<div id="entry" aria-hidden="true"><img class="off" alt=""><img class="on" alt=""><img class="mac" alt=""></div>
+<div id="hand" aria-hidden="true"><div><b></b><svg viewBox="0 0 24 24"><path d="M4 2l15 11.500-6.600.900L16 21.600l-3 1.400-3.500-7.300L4.600 20z"/></svg></div></div>
+<p id="wait" role="status"></p>
+<script>
+// The way in: the room in the dark, a pointer goes to the lamp and switches it on. They are two pictures of the room (assets/entry),
+// so it starts before the 3D has downloaded; main.js puts the real room underneath and body.loading goes away.
+// Once per visit. A click, a tap, the wheel or a key switches the lamp on at once
+window.entry = (function () {
+  var body = document.body, $ = function (s) { return document.querySelector(s); }, off = $("#entry .off"), on = $("#entry .on"), hand = $("#hand"), inner = $("#hand div"), wait = $("#wait");
+  var LAMP = { wide: [.2699, .3269], mid: [.2042, .3267], lamp: [.4313, .3029] };      // where the lamp is in each picture
+  var ratio = innerWidth / innerHeight, kind = ratio < 1 ? "lamp" : ratio < 1.759 ? "mid" : "wide", local = /^(localhost|127\.)/.test(location.hostname), again = local && location.search === "?intro", seen = null, mouse = null, lit = false, playing = false, timers = [], lampOn, over;
+  var api = { lamp: new Promise(function (r) { lampOn = r; }), done: new Promise(function (r) { over = r; }) };
+  try { seen = sessionStorage.getItem("room-seen"); sessionStorage.setItem("room-seen", "1"); } catch (e) {}
+  var play = again || !(seen || location.hash || location.search === "?still" || matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (!play && kind === "lamp") kind = "tall";
+  api.kind = kind;
+
+  function say(t) { wait.innerHTML = t; wait.classList.add("on"); }
+  function light(hold) {                                               // the lamp is on: name and menu come in
+    if (lit) return; lit = true; body.classList.add("lit"); lampOn(); setTimeout(over, hold);
+    if (kind === "lamp") setTimeout(function () { if (!taken) toMac(); }, 3000);
+    setTimeout(function () { if (body.classList.contains("loading") && !wait.innerHTML) say("Bringing in the rest of the room..."); }, 2600);
+    setTimeout(function () { if (body.classList.contains("loading")) say('Still loading. <a href="https://rodrigoromeroz.com/lofi/">Read the plain version</a>'); }, 12000);
+  }
+  // On a phone it starts at the lamp and the camera then goes to the Mac. If the 3D takes longer than 3 s, a picture of the Mac gets there first
+  var taken = false, moving = null;
+  function toMac() {
+    var mac = $("#entry .mac");
+    mac.decode().then(function () { if (taken) return; api.kind = "tall"; moving = mac.animate({ opacity: [0, 1] }, { duration: 1100, easing: "ease-in-out", fill: "both" }).finished; }, function () {});
+  }
+  api.take = function () { taken = true; return Promise.resolve(moving).then(function () { return api.kind; }); };      // main.js, just before showing the 3D: where is the view?
+  function skip() {
+    if (lit) return; timers.forEach(clearTimeout); hand.style.display = "none"; var o = getComputedStyle(on).opacity; on.getAnimations().forEach(function (a) { a.cancel(); });
+    on.style.opacity = 1; on.animate({ opacity: [o, 1] }, { duration: 420, easing: "ease-out" }); light(420);
+  }
+  function start() {
+    if (lit || playing) return; playing = true;
+    var W = innerWidth, H = innerHeight, r = off.naturalWidth / off.naturalHeight, w = W / H > r ? W : H * r, h = w / r, x = (W - w) / 2 + LAMP[kind][0] * w, y = (H - h) / 2 + LAMP[kind][1] * h;
+    var finger = matchMedia("(pointer: coarse)").matches, from = finger ? [x, y] : mouse || [W * .6, H * .8], way = Math.hypot(x - from[0], y - from[1]), D = finger ? 450 : Math.min(1150, 650 + way * .7), T = 450 + D + 120;
+    hand.classList.toggle("finger", finger);
+    // compositor animations: they stay smooth even if the page is busy
+    hand.animate({ transform: ["translateX(" + from[0] + "px)", "translateX(" + x + "px)"] }, { delay: 450, duration: D, easing: "cubic-bezier(.55,0,.25,1)", fill: "both" });
+    inner.animate({ transform: ["translateY(" + from[1] + "px)", "translateY(" + y + "px)"] }, { delay: 450, duration: D, easing: "cubic-bezier(.3,0,.15,1)", fill: "both" });
+    var all = T + 900, at = finger ? 350 : 0; hand.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: at / all }, { opacity: 1, offset: (at + 250) / all }, { opacity: 1, offset: (T + 600) / all }, { opacity: 0, offset: 1 }], { duration: all, fill: "both" });
+    $("#hand svg").animate({ transform: ["scale(1)", "scale(.78)", "scale(1)"] }, { delay: T, duration: 260, easing: "ease-in-out" });
+    $("#hand b").animate({ transform: ["scale(.2)", "scale(1)"], opacity: [.9, 0] }, { delay: T + 90, duration: 620, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+    on.animate({ opacity: [0, 1] }, { delay: T + 110, duration: 850, easing: "cubic-bezier(.15,.65,.35,1)", fill: "both" });
+    timers.push(setTimeout(function () { light(850); }, T + 130));
+  }
+  function get(img, name, k) { img.fetchPriority = "high"; img.src = "assets/entry/" + (k || kind) + "-" + name + ".webp"; return img.decode(); }
+
+  addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" && !playing) mouse = [e.clientX, e.clientY]; });      // the pointer sets off from where the visitor has theirs
+  var all;
+  if (play) {
+    var a = get(off, "off").then(function () { off.classList.add("in"); }), b = get(on, "on");
+    Promise.all([a, b]).then(start, skip); all = [a, b]; if (kind === "lamp") all.push(get($("#entry .mac"), "on", "tall"));
+    ["pointerdown", "keydown", "wheel"].forEach(function (t) { addEventListener(t, skip, { once: true, passive: true }); });
+  } else { on.classList.add("in"); all = [get(on, "on")]; light(0); }
+  api.pictures = Promise.all(all).catch(function () {});               // main.js waits for them: the 12 MB of the 3D would slow them down
+
+  api.say = say; api.fail = function () { skip(); say('The 3D room could not load. <a href="https://rodrigoromeroz.com/lofi/">Read the plain version</a>'); };
+  return api;
+})();
+</script>
 <div class="shade" aria-hidden="true"></div>
 
 <header class="top">
@@ -55,24 +119,7 @@
 <button class="back" data-go="room">← Back to the room</button>
 <p class="credit">View: <a href="https://commons.wikimedia.org/wiki/File:Sevilla_-_Guadalquivir_at_dusk.jpg" target="_blank" rel="noopener">Benjamin Smith</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a>, adapted</p>
 
-<div id="loader" role="status" aria-label="Welcome to my room"><p id="hi" class="wait" aria-hidden="true"><i></i><span>Hello</span></p><u><i id="bar"></i></u></div>
-<script>
-// Greetings, once per visit; a click or a key skips them. They are here, not in main.js, so they all last the same even if the 3D is slow to download
-var greetedNow; window.greeted = new Promise(function (r) { greetedNow = r; });      // it already says "Welcome to my room"
-window.greeting = new Promise(function (done) {
-  var box = document.getElementById("hi"), word = box.querySelector("span"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, hash = location.hash, seen = null, timer, i = 0, on = false;
-  try { seen = sessionStorage.getItem("room-hello"); sessionStorage.setItem("room-hello", "1"); } catch (e) {}
-  function end(hold) { on = true; box.classList.remove("wait"); word.textContent = "Welcome to my room"; box.classList.add("last"); clearTimeout(timer); timer = setTimeout(done, hold); greetedNow(); }
-  if (location.search === "?still") { greetedNow(); return done(); } if (calm || seen || hash) return end(seen || hash ? 350 : 900);
-  var words = ["Hello", "Bonjour", "Ciao", "Olá", "Hallo", "こんにちは", "안녕하세요", "Hola"];
-  function next() { if (i === words.length) return end(1500); word.textContent = words[i++]; timer = setTimeout(next, i === words.length ? 480 : 230); }
-  function begin() { if (on) return; on = true; box.classList.remove("wait"); next(); }
-  if (document.fonts && document.fonts.load) document.fonts.load('400 90px "Instrument Serif"').then(begin, begin); setTimeout(begin, 700);      // starts once its font has loaded
-  function skip() { if (!box.classList.contains("last")) end(500); }
-  addEventListener("pointerdown", skip, { once: true }); addEventListener("keydown", skip, { once: true });
-});
-</script>
-<script type="module" src="main.js"></script>
-<noscript><style>#loader{display:none}body{background:#1a0e09 url(assets/still.jpg) center/cover}</style><p style="position:fixed;left:30px;bottom:20px;font-size:18px"><a href="https://rodrigoromeroz.com/lofi/">Read the plain version</a> · <a href="rodrigo.md">rodrigo.md</a></p></noscript>
+<script type="module" src="main.js" onerror="entry.fail()"></script>
+<noscript><style>#entry,#hand{display:none}.top,.credit{opacity:1!important}body{background:#1a0e09 url(assets/still.jpg) center/cover}</style><p style="position:fixed;left:30px;bottom:20px;font-size:18px"><a href="https://rodrigoromeroz.com/lofi/">Read the plain version</a> · <a href="rodrigo.md">rodrigo.md</a></p></noscript>
 </body>
 </html>

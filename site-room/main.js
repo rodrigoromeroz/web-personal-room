@@ -84,8 +84,10 @@ for (const t of ["pointerover", "focusin"]) $("#all").addEventListener(t, e => {
 $("#spots").innerHTML = ORDER.map(([k, t]) => `<button class="spot" data-go="${k}" data-at="${k}"><i></i><span>${t}</span></button>`).join("") + [["lamp", "Turn on"], ["mug", "Careful, it's full"]].map(([k, t]) => `<button class="spot do" data-do="${k}" data-at="${k}"><i></i><span>${t}</span></button>`).join("") + `<p id="quip" role="status"></p>`;
 
 // ---------- navigation ----------
-let view = "room", fly = null, go3d = () => {};
+let view = "room", fly = null, go3d = () => {}, pending = null;
+const early = f => document.body.classList.contains("loading") && (pending = f, window.entry.say("One second, opening it..."), true);      // chosen before the room has loaded: it opens as soon as it does
 function go(v) {
+  if (early(() => go(v))) return;
   if (agent && v !== "room") setAgent(false); if (v === view) return; if (frame.open) frame.close(); view = v; document.body.dataset.view = v; if (v === "map") $("#atlas .paper").scrollTop = 0;
   for (const [el, k] of [[os, v === "mac"], [$("#atlas"), v === "map"], [$("#snaps"), v === "photos"], [sheet, v in objects]]) { el.classList.remove("on"); el.inert = !k; }
   more(false); $$("#nav [data-go],#all button").forEach(b => { const on = b.dataset.go === v; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"); }); $("#more").classList.toggle("on", MORE.some(m => m[1].includes(v)));
@@ -97,7 +99,7 @@ function go(v) {
 let agent = false; const term = $("#term"), file = k => $(`.tag[data-at=${k}]`), lit3 = k => $$(".tag").forEach(t => t.classList.toggle("hot", t.dataset.at === k));
 $("#files").innerHTML = Object.entries(files).map(([k, [n, d]]) => `<a class="file tag" data-at="${k}" href="${n}.md" target="_blank" title="${d}"><i>&gt;</i>${n}.md</a>`).join("");
 function setAgent(on, focus) {
-  if (on === agent) return; if (on && view !== "room") go("room"); agent = on; more(false); lit3(); document.body.classList.toggle("agent", on); term.inert = !on; for (const el of [$("#nav"), $("#spots")]) el.inert = on;
+  if (on === agent || early(() => setAgent(on, focus))) return; if (on && view !== "room") go("room"); agent = on; more(false); lit3(); document.body.classList.toggle("agent", on); term.inert = !on; for (const el of [$("#nav"), $("#spots")]) el.inert = on;
   history.replaceState(null, "", on ? "#agent" : location.pathname + location.search); if (focus) $(on ? "#human" : "#agent").focus({ preventScroll: true });
 }
 $("#agent").onclick = () => setAgent(true, true); $("#human").onclick = () => setAgent(false, true);
@@ -116,9 +118,11 @@ let toggle = () => {};                                                  // lamp 
 document.addEventListener("click", e => { const b = e.target.closest("[data-go],[data-do]"); if (b) b.dataset.do ? toggle(b.dataset.do) : go(b.dataset.go); });
 addEventListener("keydown", e => { if (frame.open) return; if (view === "mac" && (e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); return desk.search(); } if (e.key === "Escape" && isMore()) { more(false); return $("#more").focus(); } if (e.key === "Escape" && agent) return setAgent(false, true); if (e.key !== "Escape" || view === "room") return; if (!(view === "mac" && desk.escape())) go("room"); });
 $("a.lofi").onclick = () => { try { sessionStorage.setItem("hello", "1"); } catch {} };      // the low-fi version doesn't repeat its greeting when you come from here
-addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "agent") return setAgent(true); setAgent(false); go(VIEWS.includes(h) ? h : "room"); });
-// The greetings are in index.html (window.greeting): they start without waiting for the 3D to download
-const ready = async () => { await window.greeting; document.body.classList.remove("loading"); setTimeout(() => toggle("lamp", true), calm ? 0 : 750); const h = location.hash.slice(1); if (h === "agent") setTimeout(() => setAgent(true), calm ? 0 : 1300); else if (VIEWS.includes(h)) setTimeout(() => go(h), 500); };
+addEventListener("hashchange", () => { if (document.body.classList.contains("loading")) return; const h = location.hash.slice(1); if (h === "agent") return setAgent(true); setAgent(false); go(VIEWS.includes(h) ? h : "room"); });
+// The way in is in index.html (window.entry): it starts without waiting for the 3D to download
+let awake = false, tour = null, place = () => {};                                          // awake: the camera follows the mouse. tour: on a phone, from the lamp to the Mac
+const frames = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 500))]);
+const ready = async () => { await window.entry.done; const kind = await window.entry.take(); place(kind); await frames(); document.body.classList.add("lit"); document.body.classList.remove("loading"); setTimeout(() => awake = true, 650); if (pending) return pending(); if (kind === "lamp") setTimeout(() => { if (tour !== false) tour = { t: 0 }; }, 700); const h = location.hash.slice(1); if (h === "agent") setTimeout(() => setAgent(true), calm ? 0 : 1300); else if (VIEWS.includes(h)) setTimeout(() => go(h), 500); };
 
 // No 3D (old browser or loading error): the still image and the same content
 function flat(err) {
@@ -127,21 +131,22 @@ function flat(err) {
 }
 
 // ?shot (local only): the desktop at full size, to make the screen texture
-if (LOCAL && location.search === "?shot") { document.body.classList.remove("loading"); document.body.append(os); os.style.zIndex = 99; os.style.transition = "none"; os.classList.add("on"); $("time", os).textContent = ""; $("#loader").hidden = true; }
+if (LOCAL && location.search === "?shot") { document.body.classList.remove("loading"); document.body.append(os); os.style.zIndex = 99; os.style.transition = "none"; os.classList.add("on"); $("time", os).textContent = ""; $("#entry").hidden = true; }
 else { if (LOCAL && location.search === "?still") document.body.classList.add("still");      // just the room, to redo assets/still.jpg
   start().catch(flat); }
 async function start() {
+  await window.entry.pictures;
   const A = "assets/room/", info = await (await fetch(A + "room.json")).json(), V = a => new THREE.Vector3(...a);
   const renderer = new THREE.WebGLRenderer({ canvas: $("#scene"), antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, small() ? 1.75 : 2)); renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x140a06);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(info.vfov, 16 / 9, .02, 80);
 
-  const mgr = new THREE.LoadingManager(); mgr.onProgress = (_, n, t) => $("#bar").style.transform = `scaleX(${n / Math.max(t, 43)})`;
+  const mgr = new THREE.LoadingManager();
   const tl = new THREE.TextureLoader(mgr), maps = {}, LIT = ["room", "curtains", "desk", "mac", "lamp", "left", "right", "spines", "map", "photo", "extras", "papers", "poster", "memories", "strings", "typewriter", "mug", "coffee"], NAMES = [...LIT, "screen", "mug-desk", ...LIT.map(n => "off-" + n)];
   const draco = new DRACOLoader(mgr).setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/");
   const [glb] = await Promise.all([new GLTFLoader(mgr).setDRACOLoader(draco).loadAsync(A + "room.glb"), ...NAMES.map(async n => {
     const t = maps[n] = await tl.loadAsync(A + n + ".jpg"); if (!/^(off|mug)-/.test(n)) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); })]);
-  await window.greeted; await new Promise(r => setTimeout(r, 120));      // building the 3D freezes the page for a moment: make it happen during "Welcome to my room", not during the greetings
+  await window.entry.lamp; await new Promise(r => setTimeout(r, 300));      // building the 3D freezes the page for a moment: make it happen with the lamp already on, not while the pointer is moving
   const time = { value: 0 }, dark = { value: 1 }, spilt = { value: 0 }, M = {};
   // off-*.jpg: how much light is left with the lamp off (4.4th root of the linear value). mug-desk.jpg: the shadow of the mug on the desk
   let minY = 0, spanY = 1; const two = (m, n) => { m.customProgramCacheKey = () => n === "desk" || n === "mug" ? "two-" + n : "two"; m.onBeforeCompile = s => { Object.assign(s.uniforms, { offMap: { value: maps["off-" + n] }, mugMap: { value: maps["mug-desk"] }, dark, spilt });
@@ -302,7 +307,7 @@ async function start() {
   }
   function frame(ms) {
     const real = Math.max(0, (ms - t0) / 1000), dt = Math.min(.05, real); t0 = ms; if (!calm) time.value += dt; live(real > .25 ? .05 : real);
-    ptr.sx += (ptr.x - ptr.sx) * Math.min(1, dt * 3.5); ptr.sy += (ptr.y - ptr.sy) * Math.min(1, dt * 3.5); pan += (panTo - pan) * Math.min(1, dt * 7);
+    if (awake) { ptr.sx += (ptr.x - ptr.sx) * Math.min(1, dt * 3.5); ptr.sy += (ptr.y - ptr.sy) * Math.min(1, dt * 3.5); } if (tour) { tour.t = Math.min(1, tour.t + dt / 2.1); pan = panTo = START + (.13 - START) * ease(tour.t); if (tour.t === 1) tour = null; } pan += (panTo - pan) * Math.min(1, dt * 7);
     let p = pose(view);
     if (fly) { fly.t = Math.min(1, fly.t + Math.min(.25, real) / fly.d); const k = ease(fly.t), f = fly.from; p = { pos: f.pos.clone().lerp(p.pos, k), q: f.q.clone().slerp(p.q, k), fov: f.fov + (p.fov - f.fov) * k, ox: f.ox + ((p.ox || 0) - f.ox) * k, oy: f.oy + ((p.oy || 0) - f.oy) * k }; }
     set(p); follow(); overlay();
@@ -318,17 +323,17 @@ async function start() {
   const size = () => { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); letters.size(); limit(); };
   const limit = () => { const half = tan(info.vfov) * 2.1 * Math.min(cam.aspect, 16 / 9); range = Math.max(0, 1.1 - half); panTo = clamp(panTo, -range, range); }; let range = 0, manual = false;
   addEventListener("resize", size); size();
-  if (range) { pan = panTo = .13; now = pose("room"); }              // in portrait you start with the Mac centred
+  const START = window.entry.kind === "lamp" ? -.42 : .13; if (range) { pan = panTo = START; now = pose("room"); place = k => { if (k !== "lamp") pan = panTo = .13; }; }              // in portrait, the Mac centred; the first time, the lamp
 
   // ---------- mouse and touch ----------
   const targets = [...HITS, M.lamp], ray = new THREE.Raycaster(), hit = e => { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); return ray.intersectObjects(targets, false)[0]?.object.name || null; };
   let down = null; const C = renderer.domElement;
   addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !calm) { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; } if (down && range && view === "room") { panTo = clamp(down.pan - (e.clientX - down.x) / innerWidth * 2 * tan(info.vfov) * 2.1 * cam.aspect, -range, range); } });
   C.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const h = view === "room" ? hit(e) : null; C.style.cursor = h && !(agent && h === "photos") ? "pointer" : ""; agent ? lit3(h) : $$(".spot").forEach(s => s.classList.toggle("hot", s.dataset.at === h)); });
-  C.addEventListener("pointerdown", e => down = { x: e.clientX, y: e.clientY, pan: panTo });
+  C.addEventListener("pointerdown", e => { tour = false; down = { x: e.clientX, y: e.clientY, pan: panTo }; });
   addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) { if (view === "room") { const h = hit(e); if (h) h === "lamp" || h === "mug" ? toggle(h) : agent ? file(h)?.click() : go(h); } else if (e.target === C) go("room"); } down = null; });
 
-  letters.warm(); renderer.compile(scene, cam); set(now); requestAnimationFrame(frame); ready();
+  letters.warm(); renderer.compile(scene, cam); set(now); on = true; lit = 1; tag("lamp", "Turn off"); frame(performance.now()); await frames(); ready();
   // for tests: __room.step(seconds) moves the scene forward even if the tab is hidden
   if (location.search === "?still") { on = true; lit = 1; }
   if (LOCAL) window.__room = { toggle: (...a) => toggle(...a), M, cam, info, step(s = 2) { manual = true; for (let i = 0; i < s * 30; i++) frame(t0 + 33.4); manual = false; }, renderer };
