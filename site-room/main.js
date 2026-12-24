@@ -51,7 +51,7 @@ const row = ([when, t, sub, x = {}]) => { const head = `${when ? `<i>${when}</i>
   return `<li>${x.points ? `<details><summary>${head}</summary>${ul(x.points)}</details>` : head}${x.text ? `<p>${x.text}</p>` : ""}${x.links ? `<p class="mini">${x.links.map(l => out(...l)).join("")}</p>` : ""}${x.imgs ? `<div class="shots">${x.imgs.map(([s, alt]) => `<img src="${s}" alt="${alt}" loading="lazy">`).join("")}</div>` : ""}</li>`; };
 const sheet = $("#sheet");
 // "Only me?": one vote per browser (it can be changed or removed); totals live in /api/votes
-const HAND = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12M15 5.880 14 10h5.830a2 2 0 0 1 1.920 2.560l-2.330 8A2 2 0 0 1 17.500 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.760a2 2 0 0 0 1.790-1.110L12 2a3.130 3.130 0 0 1 3 3.880Z"/></svg>`, SAY = { yes: "Agree", no: "Disagree" };
+const HAND = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12M15 5.880 14 10h5.830a2 2 0 0 1 1.920 2.560l-2.330 8A2 2 0 0 1 17.500 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.760a2 2 0 0 0 1.790-1.110L12 2a3.130 3.130 0 0 1 3 3.880Z"/></svg>`, SAY = { yes: "Same here", no: "Just you" };
 let tally = null, mine = {}; try { mine = JSON.parse(localStorage.getItem("only-me")) || {}; } catch {}
 const ballot = o => `<ul class="votes">${o.votes.map(([id, t]) => `<li data-odd="${id}"><p>${t}</p><div>${["yes", "no"].map(v => `<button data-vote="${v}">${HAND}${SAY[v]}<b></b></button>`).join("")}</div></li>`).join("")}</ul>`;
 function count() {
