@@ -54,4 +54,4 @@ I used Blender 5.3 on a Mac. The names of the objects inside the scene are in Sp
 
 ## License
 
-MIT for the code. My texts and screenshots are not part of it: replace them with yours. The view and the 3D models have their own licenses: see [CREDITS.md](CREDITS.md).
+MIT for the code. My texts (`site-room/content.js` and the `.md` files) and screenshots (`site-room/assets/work`) are not part of it: they belong to me or to their owners. Replace them with yours. The view and the 3D models have their own licenses: see [CREDITS.md](CREDITS.md).
