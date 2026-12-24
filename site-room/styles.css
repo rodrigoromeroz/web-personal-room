@@ -127,3 +127,11 @@ body.flat #snaps{inset:80px 30px 80px;overflow:auto;display:grid;grid-template-c
 body.flat.agent{background:#0a0706}.flat #files{position:absolute;inset:84px 26px 80px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;overflow:auto;pointer-events:auto}.flat .tag{position:static;transform:none!important;box-shadow:inset 0 0 0 1px #f3ece226}
 @media (max-width:760px){#human{left:12px;top:14px}#term h2{left:auto;right:12px;top:14px;translate:none;font-size:11.5px;line-height:13.5px}.tag{padding:7px 8px;font-size:11px}.tag i{margin-right:5px}#term .all{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));translate:none;flex-wrap:wrap;gap:6px}#term .all .file{flex:1;padding:14px 8px;text-align:center}#copy{order:-1;flex-basis:100%!important}}
 body.still>:not(#scene){display:none}
+
+/* The dots: hidden with a mouse until the wave or the hover; small and still on touch screens (wave() in main.js) */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.spot i{opacity:0;scale:.3;animation:none;transition:opacity .22s,scale .3s var(--ease)}.spot:is(:hover,.hot,:focus-visible) i{opacity:1;scale:1}
+#spots.wave .spot i{animation:wave 2.9s var(--d,0s) both}#spots.wave .spot:is(:hover,.hot,:focus-visible) i{animation:none}}
+@keyframes wave{0%{opacity:0;scale:.3}9%{opacity:1;scale:1.35}17%,82%{opacity:1;scale:1}to{opacity:0;scale:.3}}
+#spots.wait .spot i{opacity:0}
+@media (hover:none){.spot{padding:16px;margin:-16px 0 0 -16px}.spot i{width:9px;height:9px;border-width:2.5px;animation:none;box-shadow:0 0 0 2px #1a0e0940}.spot.do i{width:8px;height:8px}#spots.wave .spot i{animation:land .55s var(--d,0s) both}}
+@keyframes land{0%{opacity:0;scale:.3}60%{opacity:1;scale:1.35}to{opacity:1;scale:1}}

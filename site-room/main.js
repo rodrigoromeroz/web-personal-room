@@ -86,8 +86,19 @@ $("#spots").innerHTML = ORDER.map(([k, t]) => `<button class="spot" data-go="${k
 // ---------- navigation ----------
 let view = "room", fly = null, go3d = () => {}, pending = null;
 const early = f => document.body.classList.contains("loading") && (pending = f, window.entry.say("One second, opening it..."), true);      // chosen before the room has loaded: it opens as soon as it does
+// The dots: with a mouse the room stays clean. They light up once from left to right after the lamp, and again if nobody opens anything; then each object shows its own on hover. On touch screens they stay
+let waves = 0, opened = false, idle, waveEnd;
+const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+const rest = () => { clearTimeout(idle); if (mouse && waves && waves < 3 && !opened) idle = setTimeout(() => { if (view === "room" && !agent && !document.hidden) wave(0); else rest(); }, 12000); };
+// the first frames of the 3D can stutter: the first wave waits until they run smoothly (5 s at most)
+const smooth = async () => { for (let ok = 0, t = performance.now(), end = t + 5000; ok < 8 && t < end;) { await new Promise(requestAnimationFrame); const n = performance.now(); ok = n - t < 50 ? ok + 1 : 0; t = n; } };
+function wave(wait) {
+  const box = $("#spots"); if (calm) return; waves++; box.classList.remove("wave", "wait"); void box.offsetWidth;
+  for (const s of $$(".spot")) s.style.setProperty("--d", Math.round(wait + clamp((s.getBoundingClientRect().left + 14) / innerWidth, 0, 1) * 900) + "ms");
+  box.classList.add("wave"); clearTimeout(waveEnd); waveEnd = setTimeout(() => { box.classList.remove("wave"); rest(); }, wait + 3900);
+}
 function go(v) {
-  if (early(() => go(v))) return;
+  if (early(() => go(v))) return; if (v !== "room") { opened = true; clearTimeout(idle); } else if (!waves) wave(1300);
   if (agent && v !== "room") setAgent(false); if (v === view) return; if (frame.open) frame.close(); view = v; document.body.dataset.view = v; if (v === "map") $("#atlas .paper").scrollTop = 0;
   for (const [el, k] of [[os, v === "mac"], [$("#atlas"), v === "map"], [$("#snaps"), v === "photos"], [sheet, v in objects]]) { el.classList.remove("on"); el.inert = !k; }
   more(false); $$("#nav [data-go],#all button").forEach(b => { const on = b.dataset.go === v; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"); }); $("#more").classList.toggle("on", MORE.some(m => m[1].includes(v)));
@@ -122,7 +133,7 @@ addEventListener("hashchange", () => { if (document.body.classList.contains("loa
 // The way in is in index.html (window.entry): it starts without waiting for the 3D to download
 let awake = false, tour = null, place = () => {};                                          // awake: the camera follows the mouse. tour: on a phone, from the lamp to the Mac
 const frames = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 500))]);
-const ready = async () => { await window.entry.done; const kind = await window.entry.take(); place(kind); await frames(); document.body.classList.add("lit"); document.body.classList.remove("loading"); setTimeout(() => awake = true, 650); if (pending) return pending(); if (kind === "lamp") setTimeout(() => { if (tour !== false) tour = { t: 0 }; }, 700); const h = location.hash.slice(1); if (h === "agent") setTimeout(() => setAgent(true), calm ? 0 : 1300); else if (VIEWS.includes(h)) setTimeout(() => go(h), 500); };
+const ready = async () => { await window.entry.done; const kind = await window.entry.take(); place(kind); await frames(); document.body.classList.add("lit"); if (!pending && !location.hash && !calm) { $("#spots").classList.add("wait"); setTimeout(() => smooth().then(() => { $("#spots").classList.remove("wait"); if (!waves && view === "room" && !agent) wave(0); }), 650); } document.body.classList.remove("loading"); setTimeout(() => awake = true, 650); if (pending) return pending(); if (kind === "lamp") setTimeout(() => { if (tour !== false) tour = { t: 0 }; }, 700); const h = location.hash.slice(1); if (h === "agent") setTimeout(() => setAgent(true), calm ? 0 : 1300); else if (VIEWS.includes(h)) setTimeout(() => go(h), 500); };
 
 // No 3D (old browser or loading error): the still image and the same content
 function flat(err) {
@@ -329,7 +340,7 @@ async function start() {
   const targets = [...HITS, M.lamp], ray = new THREE.Raycaster(), hit = e => { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); return ray.intersectObjects(targets, false)[0]?.object.name || null; };
   let down = null; const C = renderer.domElement;
   addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !calm) { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; } if (down && range && view === "room") { panTo = clamp(down.pan - (e.clientX - down.x) / innerWidth * 2 * tan(info.vfov) * 2.1 * cam.aspect, -range, range); } });
-  C.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const h = view === "room" ? hit(e) : null; C.style.cursor = h && !(agent && h === "photos") ? "pointer" : ""; agent ? lit3(h) : $$(".spot").forEach(s => s.classList.toggle("hot", s.dataset.at === h)); });
+  C.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const h = view === "room" ? hit(e) : null; if (h) rest(); C.style.cursor = h && !(agent && h === "photos") ? "pointer" : ""; agent ? lit3(h) : $$(".spot").forEach(s => s.classList.toggle("hot", s.dataset.at === h)); });
   C.addEventListener("pointerdown", e => { tour = false; down = { x: e.clientX, y: e.clientY, pan: panTo }; });
   addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) { if (view === "room") { const h = hit(e); if (h) h === "lamp" || h === "mug" ? toggle(h) : agent ? file(h)?.click() : go(h); } else if (e.target === C) go("room"); } down = null; });
 
